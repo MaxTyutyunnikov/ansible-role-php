@@ -100,11 +100,35 @@ php_session_gc_probability: 1
 php_session_gc_divisor: 1000
 php_session_gc_maxlifetime: 1440
 php_session_save_handler: files
-php_session_save_path: ''
+php_session_save_path: ""
 
 php_error_reporting: "E_ALL & ~E_DEPRECATED & ~E_STRICT"
 php_display_errors: "Off"
 php_display_startup_errors: "Off"
+
+php_debian_deps:
+  - build-essential
+  - autoconf
+  - automake
+  - libtool
+  - bison
+  - pkg-config
+  - re2c
+  - libsqlite3-dev
+  - libonig-dev
+  - libxml2-dev
+  - libcurl4-openssl-dev
+  - libbz2-dev
+  - libjpeg-dev
+  - libpng-dev
+  - libxpm-dev
+  - libfreetype6-dev
+  - libgmp3-dev
+  - libmcrypt-dev
+  - libmariadb-dev
+  - libpspell-dev
+  - librecode-dev
+  - libssl-dev
 
 # Install PHP from source (instead of using a package manager) with these vars.
 php_install_from_source: false
