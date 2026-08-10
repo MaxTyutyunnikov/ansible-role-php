@@ -101,7 +101,7 @@
 - name: Ensure php executable is symlinked into a standard path.
   file: # noqa 208
     src: "{{ php_source_install_path }}/bin/php"
-    dest: /usr/bin/php
+    dest: /usr/bin/php{{ php_default_version_debian }}
     state: link
 
 # PHP FPM configuration.
