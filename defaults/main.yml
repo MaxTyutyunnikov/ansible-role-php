@@ -106,6 +106,8 @@ php_error_reporting: "E_ALL & ~E_DEPRECATED & ~E_STRICT"
 php_display_errors: "Off"
 php_display_startup_errors: "Off"
 
+php_force_compile: false
+
 php_debian_deps:
   - build-essential
   - autoconf

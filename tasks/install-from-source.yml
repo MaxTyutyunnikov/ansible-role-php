@@ -56,7 +56,7 @@
   when: not gmp_file.stat.exists
 
 - name: Check if PHP is installed.
-  command: which php
+  command: which php{{ php_default_version_debian }}
   changed_when: false
   failed_when: false
   register: php_installed
@@ -68,26 +68,26 @@
     version: "{{ php_source_version }}"
     accept_hostkey: true
     depth: "{{ php_source_clone_depth }}"
-  when: php_installed.rc != 0
+  when: (php_installed.rc != 0) or (php_force_compile)
 
 - name: Ensure PHP installation path exists.
   file:
     path: "{{ php_source_install_path }}"
     state: directory
     mode: 0755
-  when: php_installed.rc != 0
+  when: (php_installed.rc != 0) or (php_force_compile)
 
 - name: Build configure script.
   command: >
     ./buildconf --force
     chdir={{ php_source_clone_dir }}
-  when: php_installed.rc != 0
+  when: (php_installed.rc != 0) or (php_force_compile)
 
 - name: Run configure script.
   command: >
     {{ php_source_configure_command }}
     chdir={{ php_source_clone_dir }}
-  when: php_installed.rc != 0
+  when: (php_installed.rc != 0) or (php_force_compile)
 
 - name: Make and install PHP.
   command: >
@@ -96,13 +96,14 @@
   with_items:
     - "{{ php_source_make_command }}"
     - make install
-  when: php_installed.rc != 0
+  when: (php_installed.rc != 0) or (php_force_compile)
 
 - name: Ensure php executable is symlinked into a standard path.
   file: # noqa 208
     src: "{{ php_source_install_path }}/bin/php"
     dest: /usr/bin/php{{ php_default_version_debian }}
     state: link
+    force: "{{ php_force_compile }}"
 
 # PHP FPM configuration.
 - name: Ensure php-fpm executable is symlinked into a standard path.
@@ -110,6 +111,7 @@
     src: "{{ php_source_install_path }}/sbin/php-fpm"
     dest: "/usr/sbin/{{ php_fpm_daemon }}"
     state: link
+    force: "{{ php_force_compile }}"
   when: "'--enable-fpm' in php_source_configure_command"
 
 - name: Ensure php-fpm init script is installed.
