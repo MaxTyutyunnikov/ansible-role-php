@@ -1,0 +1,13 @@
+{{ ansible_managed | comment(decoration='# ') }}
+
+[Unit]
+Description=PHP FastCGI Process Manager ({{ php_fpm_daemon }})
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/{{ php_fpm_daemon }} --nodaemonize --fpm-config {{ php_fpm_conf_path }}/php-fpm.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+
+[Install]
+WantedBy=multi-user.target

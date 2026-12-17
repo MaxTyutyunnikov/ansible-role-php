@@ -1,0 +1,1 @@
+/home/max/workspace/cinemabox/CinemaBox-DevOps/ansible-main-develop/roles/MaxTyutyunnikov.php

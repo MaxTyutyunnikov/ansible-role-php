@@ -8,6 +8,8 @@
       - bison
       - make
       - re2c
+      - tar
+      - xz
       - sqlite-devel
       - oniguruma-devel
       - curl-devel
@@ -61,14 +63,72 @@
   failed_when: false
   register: php_installed
 
+- name: Validate PHP source installation settings.
+  assert:
+    that:
+      - php_source_install_method in ['git', 'tarball']
+      - php_source_install_method != 'tarball' or php_source_tarball_url | length > 0
+      - php_source_install_method != 'tarball' or not (php_source_tarball_url is search('php-master[.]tar[.]'))
+    fail_msg: >-
+      Set php_source_version to a PHP release (for example 8.5.9)
+      or override php_source_tarball_url.
+  when: (php_installed.rc != 0) or (php_force_compile)
+
+- name: Prepare PHP source from tarball.
+  when:
+    - php_source_install_method == 'tarball'
+    - (php_installed.rc != 0) or (php_force_compile)
+  vars:
+    php_source_tarball_filename: >-
+      {{ (php_source_tarball_url | basename) | regex_replace('[?#].*$', '') }}
+    php_source_tarball_path: >-
+      {{ php_source_clone_dir }}.download/{{ php_source_tarball_filename }}
+  block:
+    - name: Ensure PHP source download directory exists.
+      file:
+        path: "{{ php_source_clone_dir }}.download"
+        state: directory
+        mode: 0755
+
+    - name: Download PHP source tarball.
+      get_url:
+        url: "{{ php_source_tarball_url }}"
+        dest: "{{ php_source_tarball_path }}"
+        checksum: "{{ php_source_tarball_checksum | default(omit, true) }}"
+        mode: 0644
+
+    - name: Reset PHP source directory before extracting tarball.
+      file:
+        path: "{{ php_source_clone_dir }}"
+        state: absent
+
+    - name: Ensure PHP source directory exists.
+      file:
+        path: "{{ php_source_clone_dir }}"
+        state: directory
+        mode: 0755
+
+    - name: Extract PHP source tarball.
+      unarchive:
+        src: "{{ php_source_tarball_path }}"
+        dest: "{{ php_source_clone_dir }}"
+        remote_src: true
+        extra_opts:
+          - --strip-components=1
+
 - name: Clone the PHP repository.
   git:
     repo: "{{ php_source_repo }}"
     dest: "{{ php_source_clone_dir }}"
-    version: "{{ php_source_version }}"
+    version: >-
+      {{ ('php-' ~ php_source_version)
+      if (php_source_version is match('^[0-9]+[.][0-9]+'))
+      else php_source_version }}
     accept_hostkey: true
     depth: "{{ php_source_clone_depth }}"
-  when: (php_installed.rc != 0) or (php_force_compile)
+  when:
+    - php_source_install_method == 'git'
+    - (php_installed.rc != 0) or (php_force_compile)
 
 - name: Ensure PHP installation path exists.
   file:
@@ -81,7 +141,9 @@
   command: >
     ./buildconf --force
     chdir={{ php_source_clone_dir }}
-  when: (php_installed.rc != 0) or (php_force_compile)
+  when:
+    - php_source_install_method == 'git'
+    - (php_installed.rc != 0) or (php_force_compile)
 
 - name: Run configure script.
   command: >
@@ -114,13 +176,36 @@
     force: "{{ php_force_compile }}"
   when: "'--enable-fpm' in php_source_configure_command"
 
-- name: Ensure php-fpm init script is installed.
+- name: Ensure php-fpm init script is installed (non-systemd hosts).
   template:
     src: fpm-init.j2
     dest: "/etc/init.d/{{ php_fpm_daemon }}"
     mode: 0755
-  when: "'--enable-fpm' in php_source_configure_command"
+  when:
+    - "'--enable-fpm' in php_source_configure_command"
+    - ansible_service_mgr != 'systemd'
   notify: restart php-fpm
+
+- name: Ensure php-fpm systemd unit is installed (systemd hosts).
+  template:
+    src: php-fpm.service.j2
+    dest: "/etc/systemd/system/{{ php_fpm_daemon }}.service"
+    owner: root
+    group: root
+    mode: 0644
+  when:
+    - "'--enable-fpm' in php_source_configure_command"
+    - ansible_service_mgr == 'systemd'
+  register: php_fpm_unit
+  notify: restart php-fpm
+
+- name: Reload systemd after installing the php-fpm unit.
+  systemd:
+    daemon_reload: true
+  when:
+    - "'--enable-fpm' in php_source_configure_command"
+    - ansible_service_mgr == 'systemd'
+    - php_fpm_unit is changed
 
 - name: Ensure php-fpm config directory exists.
   file:

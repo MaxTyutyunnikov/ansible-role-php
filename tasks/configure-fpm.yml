@@ -45,7 +45,18 @@
   when: php_enable_php_fpm
   notify: restart php-fpm
 
-- name: Ensure php-fpm is started and enabled at boot (if configured).
+- name: Ensure php-fpm is started and enabled at boot (systemd).
+  systemd:
+    name: "{{ php_fpm_daemon }}"
+    state: "{{ php_fpm_state }}"
+    enabled: "{{ php_fpm_enabled_on_boot }}"
+  when:
+    - php_enable_php_fpm
+    - ansible_facts.distribution != "Debian"
+    - ansible_service_mgr == 'systemd'
+    - not ansible_check_mode
+
+- name: Ensure php-fpm is started and enabled at boot (non-systemd).
   service:
     name: "{{ php_fpm_daemon }}"
     state: "{{ php_fpm_state }}"
@@ -53,4 +64,5 @@
   when:
     - php_enable_php_fpm
     - ansible_facts.distribution != "Debian"
+    - ansible_service_mgr != 'systemd'
     - not ansible_check_mode

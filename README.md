@@ -147,6 +147,8 @@ OpCache ini directives that are often customized on a system. Make sure you have
 
 For custom opcache.so location provide full path with `php_opcache_zend_extension`.
 
+If OPcache is compiled statically into PHP (as of PHP 8.5, where `opcache.so` no longer exists), set `php_opcache_zend_extension: ""` to omit the `zend_extension` line and avoid PHP warnings.
+
     php_opcache_conf_filename: [platform-specific]
 
 The platform-specific opcache configuration filename. Generally the default should work, but in some cases, you may need to override the filename.
@@ -179,13 +181,25 @@ If you need a specific version of PHP, or would like to test the latest (e.g. ma
 
 Note that source compilation takes *much* longer than installing from packages (PHP HEAD takes 5+ minutes to compile on a modern quad-core computer, just as a point of reference).
 
-    php_install_from_source: false
+    php_install_from_source: true
+    php_source_install_method: tarball
+    php_source_version: "8.5.9"
 
-Set this to `true` to install PHP from source instead of installing from packages.
+PHP is compiled from source by default. Set `php_install_from_source` to `false` to install PHP from packages instead. If a suitable PHP executable is already installed and `php_force_compile` is `false`, source compilation is skipped.
 
-    php_source_version: "master"
+`php_source_install_method` selects the source: `tarball` (default) downloads a release archive, while `git` clones the repository. For tarballs, `php_source_version` is the release version (for example `8.5.9` or `php-8.5.9`), and the default URL points to the official php.net tarball:
 
-The version of PHP to install from source (a git branch, tag, or commit hash).
+    php_source_tarball_url: >-
+      https://www.php.net/distributions/php-{{ php_source_version | regex_replace('^php-', '') }}.tar.xz
+    php_source_tarball_checksum: ""
+
+Override `php_source_tarball_url` to use a mirror or another archive format. `php_source_tarball_checksum` is optional but recommended (for example `sha256:...`).
+
+For `git`, `php_source_version` is a branch, tag, or commit hash; numeric versions such as `8.5.9` are treated as the tag `php-8.5.9`.
+
+PHP 8.5 includes OPcache statically, so when compiling PHP 8.5 or newer set:
+
+    php_opcache_zend_extension: ""
 
     php_source_clone_dir: "~/php-src"
     php_source_clone_depth: 1
@@ -193,7 +207,7 @@ The version of PHP to install from source (a git branch, tag, or commit hash).
     php_source_install_gmp_path: "/usr/include/x86_64-linux-gnu/gmp.h"
     php_source_mysql_config: "/usr/bin/mysql_config"
 
-Location where source will be cloned and installed, and the location of the GMP header file (which can be platform/distribution specific), and `mysql_config` binary (this may be `mariadb_config` in newer operating system versions).
+Location where source will be downloaded or cloned and installed, and the location of the GMP header file (which can be platform/distribution specific), and `mysql_config` binary (this may be `mariadb_config` in newer operating system versions).
 
     php_source_make_command: "make"
 
@@ -209,6 +223,7 @@ A few other notes/caveats for specific configurations:
   - **Apache with `mpm_prefork`**: If you're using Apache with prefork as a webserver for PHP, you will need to make sure `apxs2` is available on your system (e.g. by installing `apache2-prefork-dev` in Ubuntu), and you will need to make sure the option `--with-apxs2` is defined in `php_source_configure_command`. Finally, you will need to make sure the `mpm_prefork` module is loaded instead of `mpm_worker` or `mpm_event`, and likely add a `phpX.conf` (where `X` is the major version of PHP) configuration file to the Apache module config folder with contents like [`php7.conf`](https://gist.github.com/geerlingguy/5ae5445f28e71264e8c1).
   - **Apache with `mpm_event` or `mpm_worker`**: If you're using Apache with event or worker as a webserver for PHP, you will need to compile PHP with FPM. Make sure the option `--enable-fpm` is defined in `php_source_configure_command`. You'll also need to make sure Apache's support for CGI and event is installed (e.g. by installing `apache2-mpm-event` and `libapache2-mod-fastcgi`) and the `mpm_event` module is loaded.
   - **Nginx**: If you're using Nginx as a webserver for PHP, you will need to compile PHP with FPM. Make sure the option `--enable-fpm` is defined in `php_source_configure_command`.
+  - **systemd**: On systemd hosts the role installs a native unit at `/etc/systemd/system/{{ php_fpm_daemon }}.service` and manages the service through systemd. On non-systemd hosts it falls back to the SysV init script.
 
 ## Dependencies
 

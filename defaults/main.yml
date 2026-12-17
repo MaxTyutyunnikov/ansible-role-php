@@ -51,6 +51,8 @@ php_fpm_pools:
 php_executable: "php"
 
 # OpCache settings.
+# Set to an empty string when OPcache is compiled statically into PHP
+# (PHP 8.5+), so the zend_extension line is omitted.
 php_opcache_zend_extension: "opcache.so"
 php_opcache_enable: "1"
 php_opcache_enable_cli: "0"
@@ -131,13 +133,23 @@ php_debian_deps:
   - libpspell-dev
   - librecode-dev
   - libssl-dev
+  - tar
+  - xz-utils
 
 # Install PHP from source (instead of using a package manager) with these vars.
-php_install_from_source: false
+# By default PHP is compiled from the official release tarball.
+php_install_from_source: true
+php_source_install_method: tarball
 php_source_repo: "https://github.com/php/php-src.git"
-php_source_version: "master"
+# Release version for tarballs, or a branch/tag/commit for git.
+php_source_version: "8.5.9"
 php_source_clone_dir: "~/php-src"
 php_source_clone_depth: 1
+# Archive settings for php_source_install_method: tarball.
+php_source_tarball_url: >-
+  https://www.php.net/distributions/php-{{ php_source_version | regex_replace('^php-', '') }}.tar.xz
+# Optional checksum passed to get_url, e.g. "sha256:...".
+php_source_tarball_checksum: ""
 php_source_install_path: "/opt/php"
 php_source_install_gmp_path: "/usr/include/x86_64-linux-gnu/gmp.h"
 php_source_mysql_config: "/usr/bin/mysql_config"

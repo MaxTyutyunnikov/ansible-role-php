@@ -4,6 +4,7 @@
   #become: true
 
   vars:
+    php_install_from_source: false
     php_enable_webserver: false
     php_enable_php_fpm: true
     php_memory_limit: "192M"

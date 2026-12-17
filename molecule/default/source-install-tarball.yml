@@ -1,0 +1,34 @@
+---
+- name: Converge
+  hosts: all
+
+  vars:
+    php_install_from_source: true
+    php_source_install_method: tarball
+    php_source_version: "8.5.9"
+    php_source_clone_dir: /root/php-src
+    php_source_make_command: "make --jobs=2"
+    php_source_configure_command: >-
+      ./configure
+      --prefix={{ php_source_install_path }}
+      --with-config-file-path={{ php_conf_paths | first }}
+      --disable-all
+      --enable-cli
+    php_enable_webserver: false
+    php_enable_php_fpm: false
+    php_enable_apc: false
+    php_opcache_zend_extension: ""
+
+  roles:
+    - role: geerlingguy.php
+
+  post_tasks:
+    - name: Check the installed PHP version.
+      command: "{{ php_source_install_path }}/bin/php --version"
+      register: php_version_output
+      changed_when: false
+
+    - name: Confirm the installed PHP version.
+      assert:
+        that:
+          - "'PHP ' ~ php_source_version in php_version_output.stdout"
