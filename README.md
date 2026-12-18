@@ -204,10 +204,10 @@ PHP 8.5 includes OPcache statically, so when compiling PHP 8.5 or newer set:
     php_source_clone_dir: "~/php-src"
     php_source_clone_depth: 1
     php_source_install_path: "/opt/php"
-    php_source_install_gmp_path: "/usr/include/x86_64-linux-gnu/gmp.h"
+    php_source_install_gmp_path: ""
     php_source_mysql_config: "/usr/bin/mysql_config"
 
-Location where source will be downloaded or cloned and installed, and the location of the GMP header file (which can be platform/distribution specific), and `mysql_config` binary (this may be `mariadb_config` in newer operating system versions).
+Location where source will be downloaded or cloned and installed, the location of the GMP header file (optional; when empty, the role installs the GMP development package and searches `/usr/include` for `gmp.h`), and `mysql_config` binary (this may be `mariadb_config` in newer operating system versions).
 
     php_source_make_command: "make"
 

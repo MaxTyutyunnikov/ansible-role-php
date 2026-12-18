@@ -41,6 +41,12 @@
     state: present
   when: ansible_facts.os_family == 'Debian'
 
+- name: Ensure GMP development headers are installed (Debian).
+  apt:
+    name: libgmp-dev
+    state: present
+  when: ansible_facts.os_family == 'Debian'
+
 - name: Define php_fpm_daemon (if not defined already).
   set_fact:
     php_fpm_daemon: "php-fpm"
@@ -50,12 +56,50 @@
   stat: path=/usr/include/gmp.h
   register: gmp_file
 
+- name: Check if configured gmp.h source exists.
+  stat:
+    path: "{{ php_source_install_gmp_path }}"
+  register: gmp_configured_source
+  when:
+    - not gmp_file.stat.exists
+    - php_source_install_gmp_path | length > 0
+
+- name: Locate gmp.h in system include directories.
+  find:
+    paths: /usr/include
+    patterns: gmp.h
+    recurse: true
+    file_type: file
+  register: gmp_search
+  when:
+    - not gmp_file.stat.exists
+    - not (php_source_install_gmp_path | length > 0 and (gmp_configured_source.stat.exists | default(false)))
+
+- name: Define gmp.h source path.
+  set_fact:
+    __php_source_install_gmp_path: >-
+      {{ php_source_install_gmp_path
+         if (php_source_install_gmp_path | length > 0 and (gmp_configured_source.stat.exists | default(false)))
+         else (gmp_search.files | default([]) | map(attribute='path') | first | default('')) }}
+
+- name: Fail if gmp.h is not available.
+  fail:
+    msg: >-
+      Could not find gmp.h. Install the GMP development package
+      (libgmp-dev on Debian/Ubuntu, gmp-devel on RedHat) or set
+      php_source_install_gmp_path to the path of gmp.h.
+  when:
+    - not gmp_file.stat.exists
+    - __php_source_install_gmp_path | length == 0
+
 - name: Ensure gmp.h is symlinked into a location accessible to gcc.
   file: # noqa 208
-    src: "{{ php_source_install_gmp_path }}"
+    src: "{{ __php_source_install_gmp_path }}"
     dest: /usr/include/gmp.h
     state: link
-  when: not gmp_file.stat.exists
+  when:
+    - not gmp_file.stat.exists
+    - __php_source_install_gmp_path | length > 0
 
 - name: Check if PHP is installed.
   command: which php{{ php_default_version_debian }}

@@ -127,7 +127,7 @@ php_debian_deps:
   - libpng-dev
   - libxpm-dev
   - libfreetype6-dev
-  - libgmp3-dev
+  - libgmp-dev
   - libmcrypt-dev
   - libmariadb-dev
   - libpspell-dev
@@ -151,7 +151,8 @@ php_source_tarball_url: >-
 # Optional checksum passed to get_url, e.g. "sha256:...".
 php_source_tarball_checksum: ""
 php_source_install_path: "/opt/php"
-php_source_install_gmp_path: "/usr/include/x86_64-linux-gnu/gmp.h"
+# Optional explicit path to gmp.h. When empty, the role searches /usr/include.
+php_source_install_gmp_path: ""
 php_source_mysql_config: "/usr/bin/mysql_config"
 # For faster compile time: "make --jobs=X" where X is # of cores present.
 php_source_make_command: "make"
